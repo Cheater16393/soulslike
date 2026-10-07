@@ -13,7 +13,7 @@ namespace Souls.EditorTools
     public static class SwordPackImporter
     {
         const string Folder = "Assets/_Project/Art/Animations/Mixamo";
-        const string SkipFile = "X Bot.fbx";
+        const string ReferenceMesh = "X Bot.fbx";
 
         static readonly string[] LoopingKeywords =
         {
@@ -31,10 +31,17 @@ namespace Souls.EditorTools
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 string file = System.IO.Path.GetFileName(path);
-                if (file == SkipFile) continue;
-
                 var importer = AssetImporter.GetAtPath(path) as ModelImporter;
                 if (importer == null) continue;
+
+                if (file == ReferenceMesh)
+                {
+                    importer.animationType = ModelImporterAnimationType.Human;
+                    importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                    importer.SaveAndReimport();
+                    report.AppendLine("  X Bot: Humanoid rig only (used for adversaries)");
+                    continue;
+                }
 
                 string clipName = CleanName(System.IO.Path.GetFileNameWithoutExtension(file));
                 bool loops = Loops(file);

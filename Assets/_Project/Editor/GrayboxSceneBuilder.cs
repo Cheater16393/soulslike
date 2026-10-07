@@ -154,7 +154,8 @@ namespace Souls.EditorTools
             controller.center = new Vector3(0f, 0.95f, 0f);
             controller.stepOffset = 0.35f;
 
-            MountModel(root, "Body", GameLayers.Enemy);
+            MountModel(root, "Body", GameLayers.Enemy, AdversaryModelPath,
+                ProjectBootstrapper.EnsureMaterial("Graybox_Enemy", EnemyColor));
 
             GameObject socketGo = new GameObject("WeaponSocket");
             socketGo.transform.SetParent(root.transform, false);
@@ -357,18 +358,20 @@ namespace Souls.EditorTools
         }
 
         const string SolusModelPath = "Assets/_Project/Art/Characters/SolusKnight/Solus_The_Knight.fbx";
+        const string AdversaryModelPath = "Assets/_Project/Art/Animations/Mixamo/X Bot.fbx";
         const string SoldierControllerPath = "Assets/_Project/Data/Animation/Soldier.controller";
 
         /// <summary>
         /// Mounts the Humanoid character under a logic root and hands it the generated controller. The model
         /// never carries collision: hurtboxes and the character controller live on the root.
         /// </summary>
-        static void MountModel(GameObject root, string name, int layer)
+        static void MountModel(GameObject root, string name, int layer,
+                               string modelPath = SolusModelPath, Material tint = null)
         {
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SolusModelPath);
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (prefab == null)
             {
-                Debug.LogError("[Souls] Character model missing: " + SolusModelPath);
+                Debug.LogError("[Souls] Character model missing: " + modelPath);
                 return;
             }
 
@@ -382,10 +385,18 @@ namespace Souls.EditorTools
 
             GroundModel(model, root);
 
+            if (tint != null)
+            {
+                foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+                {
+                    renderer.sharedMaterial = tint;
+                }
+            }
+
             Animator animator = model.GetComponentInChildren<Animator>(true);
             if (animator == null)
             {
-                Debug.LogError("[Souls] " + SolusModelPath + " has no Animator — it is not imported as Humanoid.");
+                Debug.LogError("[Souls] " + modelPath + " has no Animator — it is not imported as Humanoid.");
                 return;
             }
 
