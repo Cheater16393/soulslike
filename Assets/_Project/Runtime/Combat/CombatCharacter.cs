@@ -1,0 +1,100 @@
+using Souls.Core;
+using UnityEngine;
+
+namespace Souls.Combat
+{
+    /// <summary>
+    /// Everything a state machine needs to reason about a combatant without owning a MonoBehaviour lifecycle.
+    /// </summary>
+    [RequireComponent(typeof(CharacterController))]
+    [DisallowMultipleComponent]
+    public class CombatCharacter : MonoBehaviour
+    {
+        [SerializeField] float moveSpeed = 3.4f;
+        [SerializeField] float runSpeed = 6.2f;
+        [SerializeField] float turnSpeed = 900f;
+        [SerializeField] float gravity = -24f;
+        [SerializeField] float jumpHeight = 0f;
+
+        protected CharacterController Controller;
+        protected Animator Animator;
+        protected HitboxSweeper Sweeper;
+
+        public HealthComponent Health { get; private set; }
+        public StaminaComponent Stamina { get; private set; }
+        public Transform Socket { get; set; }
+        public Vector3 PlanarVelocity { get; private set; }
+        public bool IsInvulnerable { get; protected set; }
+        public float MoveSpeed => moveSpeed;
+        public float RunSpeed => runSpeed;
+
+        float verticalVelocity;
+
+        protected virtual void Awake()
+        {
+            Controller = GetComponent<CharacterController>();
+            Animator = GetComponentInChildren<Animator>();
+            Sweeper = GetComponent<HitboxSweeper>();
+            Health = GetComponent<HealthComponent>();
+            Stamina = GetComponent<StaminaComponent>();
+            if (Socket == null) Socket = transform;
+        }
+
+        public void SetInvulnerable(bool value) => IsInvulnerable = value;
+
+        public bool IsGrounded => Controller.isGrounded;
+
+        /// <summary>Horizontal intent in world space, already clamped to the ground plane.</summary>
+        public void DriveMovement(Vector3 intent, bool running)
+        {
+            float speed = running ? runSpeed : moveSpeed;
+            Vector3 desired = new Vector3(intent.x, 0f, intent.z);
+            if (desired.sqrMagnitude > 1f) desired.Normalize();
+            PlanarVelocity = desired * speed;
+        }
+
+        /// <summary>Code-driven dashes (rolls) bypass the speed presets; animation-driven movement uses ApplyRootMotion.</summary>
+        public void DriveVelocity(Vector3 worldVelocity)
+        {
+            PlanarVelocity = new Vector3(worldVelocity.x, 0f, worldVelocity.z);
+        }
+
+        public void FaceToward(Vector3 worldPoint, float dt)
+        {
+            Vector3 dir = worldPoint - transform.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0001f) return;
+            Quaternion target = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, target, turnSpeed * dt);
+        }
+
+        public void ApplyGravity(float dt)
+        {
+            if (Controller.isGrounded)
+            {
+                if (verticalVelocity < 0f) verticalVelocity = -2f;
+            }
+            else
+            {
+                verticalVelocity += gravity * dt;
+            }
+        }
+
+        public void Move(float dt)
+        {
+            Vector3 motion = PlanarVelocity + Vector3.up * verticalVelocity;
+            Controller.Move(motion * dt);
+        }
+
+        /// <summary>Phase 1 hook: real root motion arrives here from OnAnimatorMove once animated attacks exist.</summary>
+        public void ApplyRootMotion(Vector3 delta) => Controller.Move(delta);
+
+        public void Teleport(Vector3 position)
+        {
+            Controller.enabled = false;
+            transform.position = position;
+            Controller.enabled = true;
+            verticalVelocity = 0f;
+        }
+    }
+}
