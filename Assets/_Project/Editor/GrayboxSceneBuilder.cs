@@ -60,13 +60,13 @@ namespace Souls.EditorTools
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Directional;
             light.shadows = LightShadows.Soft;
-            light.intensity = 1.3f;
+            light.intensity = 1.1f;
             light.color = new Color(1f, 0.96f, 0.9f);
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.35f, 0.4f, 0.5f);
-            RenderSettings.ambientEquatorColor = new Color(0.2f, 0.2f, 0.24f);
-            RenderSettings.ambientGroundColor = new Color(0.1f, 0.1f, 0.12f);
+            RenderSettings.ambientSkyColor = new Color(0.5f, 0.55f, 0.62f);
+            RenderSettings.ambientEquatorColor = new Color(0.3f, 0.31f, 0.34f);
+            RenderSettings.ambientGroundColor = new Color(0.14f, 0.14f, 0.16f);
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.16f, 0.17f, 0.2f);
             RenderSettings.fogDensity = 0.012f;
@@ -256,7 +256,7 @@ namespace Souls.EditorTools
                                     new Vector2(0f, -44f), new Vector2(760f, 16f), HealthColor);
 
             Text death = Label(canvasRoot, "Death Banner", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                               new Vector2(0f, 60f), new Vector2(900f, 120f), "YOU DIED", 86,
+                               new Vector2(0f, -40f), new Vector2(900f, 100f), "YOU DIED", 64,
                                TextAnchor.MiddleCenter, new Color(0.82f, 0.09f, 0.07f));
 
             CombatHud hud = canvasGo.AddComponent<CombatHud>();
@@ -380,6 +380,8 @@ namespace Souls.EditorTools
             model.transform.localScale = Vector3.one;
             SetLayerRecursive(model, layer);
 
+            GroundModel(model, root);
+
             Animator animator = model.GetComponentInChildren<Animator>(true);
             if (animator == null)
             {
@@ -398,6 +400,34 @@ namespace Souls.EditorTools
             {
                 SetLayerRecursive(child.gameObject, layer);
             }
+        }
+
+        /// <summary>
+        /// Tripo/Sketchfab exports rarely have their pivot at the feet, so the mesh is measured and shifted
+        /// until its lowest point sits on the logic root. Without this the character visibly hovers.
+        /// </summary>
+        static void GroundModel(GameObject model, GameObject root)
+        {
+            Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+            {
+                Debug.LogWarning("[Souls] " + root.name + " model has no renderer to measure.");
+                return;
+            }
+
+            Bounds combined = renderers[0].bounds;
+            foreach (Renderer renderer in renderers) combined.Encapsulate(renderer.bounds);
+
+            Vector3 rootPosition = root.transform.position;
+            model.transform.localPosition = new Vector3(
+                rootPosition.x - combined.center.x,
+                rootPosition.y - combined.min.y,
+                rootPosition.z - combined.center.z);
+
+            Debug.Log("[Souls] " + root.name + " grounded: mesh height " + combined.size.y.ToString("0.00") +
+                      " m, feet offset applied " + (-combined.min.y - rootPosition.y).ToString("0.000") +
+                      " m, mesh centre XZ error (" + (combined.center.x - rootPosition.x).ToString("0.000") + ", " +
+                      (combined.center.z - rootPosition.z).ToString("0.000") + ")");
         }
 
         static AttackDef[] EnsurePlayerCombo()

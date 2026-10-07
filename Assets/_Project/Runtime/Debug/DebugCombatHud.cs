@@ -41,7 +41,7 @@ namespace Souls.Dev
         void OnGUI()
         {
             EnsureStyles();
-            GUILayout.BeginArea(new Rect(16f, 16f, 360f, 320f));
+            GUILayout.BeginArea(new Rect(Mathf.Max(0f, Screen.width - 396f), 16f, 380f, 340f));
 
             GUILayout.Label("Souls graybox — combat telemetry", labelStyle);
             Bar("HP", playerCharacter != null ? playerCharacter.Health.HealthPercent : 0f,

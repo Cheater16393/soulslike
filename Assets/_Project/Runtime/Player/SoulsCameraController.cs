@@ -12,8 +12,10 @@ namespace Souls.Player
     public sealed class SoulsCameraController : MonoBehaviour
     {
         [SerializeField] Transform follow;
-        [SerializeField] float pivotHeight = 1.45f;
-        [SerializeField] float distance = 4.4f;
+        [SerializeField] float pivotHeight = 1.55f;
+        [SerializeField] float distance = 5.2f;
+        /// <summary>Looks slightly above the pivot so the character sits in the lower third of the frame.</summary>
+        [SerializeField] float framingBias = 0.34f;
         [SerializeField] float minDistance = 0.7f;
         [SerializeField] float armRadius = 0.22f;
         [SerializeField] float armPadding = 0.28f;
@@ -85,7 +87,8 @@ namespace Souls.Player
             float armLength = ResolveArm(offset);
             currentDistance = Mathf.Lerp(currentDistance, armLength, distanceDamping * dt);
             transform.position = smoothedPivot + offset.normalized * currentDistance;
-            transform.rotation = Quaternion.LookRotation(smoothedPivot - transform.position, Vector3.up);
+            Vector3 aimPoint = smoothedPivot + Vector3.up * framingBias;
+            transform.rotation = Quaternion.LookRotation(aimPoint - transform.position, Vector3.up);
         }
 
         float ResolveArm(Vector3 offset)

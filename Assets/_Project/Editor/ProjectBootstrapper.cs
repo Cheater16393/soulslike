@@ -53,26 +53,27 @@ namespace Souls.EditorTools
 
         static void EnsureUrpAssigned()
         {
-            if (GraphicsSettings.defaultRenderPipeline != null && QualitySettings.renderPipeline != null)
+            UniversalRenderPipelineAsset asset = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+            if (asset == null)
             {
-                return;
+                var rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
+                ResourceReloader.ReloadAllNullIn(rendererData, UniversalRenderPipelineAsset.packagePath);
+                AssetDatabase.CreateAsset(rendererData, UrpRendererPath);
+
+                asset = UniversalRenderPipelineAsset.Create(rendererData);
+                AssetDatabase.CreateAsset(asset, UrpAssetPath);
+                AssetDatabase.SaveAssets();
+
+                asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(UrpAssetPath);
+                GraphicsSettings.defaultRenderPipeline = asset;
+                Debug.Log("[Souls] URP asset created and assigned to Graphics + Quality settings.");
             }
 
-            var rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
-            ResourceReloader.ReloadAllNullIn(rendererData, UniversalRenderPipelineAsset.packagePath);
-            AssetDatabase.CreateAsset(rendererData, UrpRendererPath);
+            if (QualitySettings.renderPipeline != asset) QualitySettings.renderPipeline = asset;
 
-            UniversalRenderPipelineAsset asset = UniversalRenderPipelineAsset.Create(rendererData);
-            asset.shadowDistance = 60f;
+            asset.shadowDistance = 45f;
             asset.supportsHDR = true;
-            AssetDatabase.CreateAsset(asset, UrpAssetPath);
-            AssetDatabase.SaveAssets();
-
-            asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(UrpAssetPath);
-
-            GraphicsSettings.defaultRenderPipeline = asset;
-            QualitySettings.renderPipeline = asset;
-            Debug.Log("[Souls] URP asset created and assigned to Graphics + Quality settings.");
+            EditorUtility.SetDirty(asset);
         }
 
         static void EnsureLogicRate()

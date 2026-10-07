@@ -20,8 +20,16 @@ namespace Souls.Combat
         protected Animator Animator;
         protected HitboxSweeper Sweeper;
 
-        public HealthComponent Health { get; private set; }
-        public StaminaComponent Stamina { get; private set; }
+        HealthComponent health;
+        StaminaComponent stamina;
+
+        /// <summary>
+        /// Resolved lazily: RequireComponent appends CombatCharacter after the components it depends on, so
+        /// its Awake can run after theirs and a cached reference taken in Awake would be null.
+        /// </summary>
+        public HealthComponent Health => health != null ? health : (health = GetComponent<HealthComponent>());
+        public StaminaComponent Stamina => stamina != null ? stamina : (stamina = GetComponent<StaminaComponent>());
+
         public Transform Socket { get; set; }
         public Vector3 PlanarVelocity { get; private set; }
         public bool IsInvulnerable { get; protected set; }
@@ -35,8 +43,6 @@ namespace Souls.Combat
             Controller = GetComponent<CharacterController>();
             Animator = GetComponentInChildren<Animator>();
             Sweeper = GetComponent<HitboxSweeper>();
-            Health = GetComponent<HealthComponent>();
-            Stamina = GetComponent<StaminaComponent>();
             if (Socket == null) Socket = transform;
         }
 

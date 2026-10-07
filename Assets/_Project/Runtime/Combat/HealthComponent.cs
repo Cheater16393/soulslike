@@ -30,7 +30,17 @@ namespace Souls.Combat
         public float Current { get; private set; }
         public float Poise { get; private set; }
         public bool IsAlive => Current > 0f;
-        public bool IsInvulnerable => owner != null && owner.IsInvulnerable;
+
+        /// <summary>Lazily resolved: the owning CombatCharacter may Awake after this component.</summary>
+        public bool IsInvulnerable
+        {
+            get
+            {
+                if (owner == null) owner = GetComponentInParent<CombatCharacter>();
+                return owner != null && owner.IsInvulnerable;
+            }
+        }
+
         public bool IsBlocking { get; private set; }
         public bool IsParrying { get; private set; }
 
@@ -38,7 +48,6 @@ namespace Souls.Combat
 
         void Awake()
         {
-            if (owner == null) owner = GetComponentInParent<CombatCharacter>();
             Current = maxHealth;
             Poise = maxPoise;
         }
