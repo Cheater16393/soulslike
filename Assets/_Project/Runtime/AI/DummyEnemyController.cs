@@ -31,6 +31,11 @@ namespace Souls.AI
         public string RespawnId => string.IsNullOrEmpty(respawnId) ? gameObject.name : respawnId;
         public bool IsAlive => character.Health.IsAlive;
 
+        /// <summary>Drives the HUD adversary bar: true once the player is inside the aggro volume.</summary>
+        public bool IsEngaged => player != null &&
+                                 Vector3.SqrMagnitude(player.transform.position - transform.position) <=
+                                 aggroRange * aggroRange;
+
         void Awake()
         {
             character = GetComponent<CombatCharacter>();

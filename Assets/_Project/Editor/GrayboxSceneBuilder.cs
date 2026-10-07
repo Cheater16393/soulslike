@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using Souls.AI;
 using Souls.Combat;
 using Souls.Core;
@@ -9,6 +10,7 @@ using Souls.Data;
 using Souls.Dev;
 using Souls.Player;
 using Souls.Progression;
+using Souls.UI;
 
 namespace Souls.EditorTools
 {
@@ -40,6 +42,7 @@ namespace Souls.EditorTools
             GameObject enemy = BuildEnemy(enemyAttack);
             BuildBonfire();
             BuildServices(player, enemy);
+            BuildHud(player, enemy);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, scenePath);
@@ -214,6 +217,123 @@ namespace Souls.EditorTools
             DebugCombatHud hudComponent = hud.AddComponent<DebugCombatHud>();
             SerializedField.Set(hudComponent, "player", player.GetComponent<PlayerCombat>());
             SerializedField.Set(hudComponent, "enemy", enemy.GetComponent<DummyEnemyController>());
+        }
+
+        static readonly Color BarBackground = new Color(0.05f, 0.05f, 0.07f, 0.72f);
+        static readonly Color HealthColor = new Color(0.72f, 0.11f, 0.11f);
+        static readonly Color StaminaColor = new Color(0.16f, 0.55f, 0.24f);
+        static readonly Color PoiseColor = new Color(0.22f, 0.42f, 0.72f);
+        static readonly Color TextColor = new Color(0.92f, 0.9f, 0.85f);
+
+        /// <summary>
+        /// DS3 corner layout: vitals top-left, souls bottom-right, adversary bar top-centre, death banner
+        /// centre. Built from legacy uGUI so a generated scene needs no font or sprite assets to render.
+        /// </summary>
+        static void BuildHud(GameObject player, GameObject enemy)
+        {
+            var canvasGo = new GameObject("Combat HUD");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            Transform canvasRoot = canvasGo.transform;
+            BarFill health = Bar(canvasRoot, "Health Bar", new Vector2(26f, -26f), new Vector2(440f, 22f), HealthColor);
+            BarFill poise = Bar(canvasRoot, "Poise Bar", new Vector2(26f, -52f), new Vector2(310f, 9f), PoiseColor);
+            BarFill stamina = Bar(canvasRoot, "Stamina Bar", new Vector2(26f, -65f), new Vector2(310f, 16f), StaminaColor);
+
+            Text essence = Label(canvasRoot, "Essence", new Vector2(1f, 0f), new Vector2(1f, 0f),
+                                 new Vector2(-30f, 30f), new Vector2(300f, 42f), "0", 30, TextAnchor.MiddleRight, TextColor);
+
+            RectTransform enemyGroup = Corner("Adversary", canvasRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                                             new Vector2(0f, -34f), new Vector2(760f, 46f));
+            Text enemyName = Label(enemyGroup, "Name", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                                   new Vector2(0f, -2f), new Vector2(760f, 24f), string.Empty, 17,
+                                   TextAnchor.MiddleCenter, TextColor);
+            BarFill enemyFill = Bar(enemyGroup, "Health", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                                    new Vector2(0f, -44f), new Vector2(760f, 16f), HealthColor);
+
+            Text death = Label(canvasRoot, "Death Banner", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                               new Vector2(0f, 60f), new Vector2(900f, 120f), "YOU DIED", 86,
+                               TextAnchor.MiddleCenter, new Color(0.82f, 0.09f, 0.07f));
+
+            CombatHud hud = canvasGo.AddComponent<CombatHud>();
+            SerializedField.Set(hud, "player", player.GetComponent<CombatCharacter>());
+            SerializedField.Set(hud, "playerDeath", player.GetComponent<PlayerDeathFlow>());
+            SerializedField.Set(hud, "adversary", enemy.GetComponent<DummyEnemyController>());
+            SerializedField.Set(hud, "healthFill", health);
+            SerializedField.Set(hud, "poiseFill", poise);
+            SerializedField.Set(hud, "staminaFill", stamina);
+            SerializedField.Set(hud, "essenceText", essence);
+            SerializedField.Set(hud, "enemyRoot", enemyGroup.gameObject);
+            SerializedField.Set(hud, "enemyFill", enemyFill);
+            SerializedField.Set(hud, "enemyName", enemyName);
+            SerializedField.Set(hud, "deathBanner", death.gameObject);
+        }
+
+        static RectTransform Corner(string name, Transform parent, Vector2 anchor, Vector2 pivot,
+                                    Vector2 position, Vector2 size)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.pivot = pivot;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            return rect;
+        }
+
+        static BarFill Bar(Transform parent, string name, Vector2 position, Vector2 size, Color fill) =>
+            Bar(parent, name, new Vector2(0f, 1f), new Vector2(0f, 1f), position, size, fill);
+
+        static BarFill Bar(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 position,
+                           Vector2 size, Color fill)
+        {
+            RectTransform background = Corner(name, parent, anchor, pivot, position, size);
+            Solid(background, BarBackground);
+
+            RectTransform fillRect = Corner(name + " Fill", background, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                                           Vector2.zero, new Vector2(size.x, size.y - 4f));
+            Solid(fillRect, fill);
+            return fillRect.gameObject.AddComponent<BarFill>();
+        }
+
+        static void Solid(RectTransform rect, Color color)
+        {
+            var image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+        }
+
+        static Text Label(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 position,
+                          Vector2 size, string content, int fontSize, TextAnchor alignment, Color color)
+        {
+            RectTransform rect = Corner(name, parent, anchor, pivot, position, size);
+            var text = rect.gameObject.AddComponent<Text>();
+            text.font = HudFont();
+            text.fontSize = fontSize;
+            text.alignment = alignment;
+            text.color = color;
+            text.text = content;
+            text.raycastTarget = false;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            return text;
+        }
+
+        static Font cachedFont;
+
+        static Font HudFont()
+        {
+            if (cachedFont == null) cachedFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            return cachedFont;
         }
 
         static GameObject Box(string name, Vector3 position, Vector3 size, Color color, int layer)

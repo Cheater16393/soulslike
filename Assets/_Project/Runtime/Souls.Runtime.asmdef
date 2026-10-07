@@ -2,7 +2,8 @@
   "name": "Souls.Runtime",
   "rootNamespace": "Souls",
   "references": [
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
