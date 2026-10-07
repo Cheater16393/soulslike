@@ -132,6 +132,9 @@ namespace Souls.EditorTools
             cameraGo.tag = "MainCamera";
             cameraGo.AddComponent<Camera>();
             cameraGo.AddComponent<AudioListener>();
+            // URP adds this itself when the scene is opened; writing it here keeps a generated scene
+            // byte-identical to an opened one instead of dirtying the file on first load.
+            cameraGo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
             SoulsCameraController rig = cameraGo.AddComponent<SoulsCameraController>();
             SerializedField.Set(rig, "follow", follow);
             return rig;

@@ -9,17 +9,32 @@ namespace Souls.EditorTools
     /// </summary>
     public static class ModelInspector
     {
-        const string ModelPath = "Assets/_Project/Art/Characters/FallenPaladin/fallen_paladin.fbx";
+        const string SearchFolder = "Assets/_Project/Art";
 
         [MenuItem("Souls/4. Inspect Character Model")]
         public static void Inspect()
         {
-            ModelImporter importer = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+            string[] guids = AssetDatabase.FindAssets("t:Model", new[] { SearchFolder });
+            if (guids.Length == 0)
+            {
+                Debug.LogWarning("[Souls] No models found under " + SearchFolder);
+                return;
+            }
+
+            foreach (string guid in guids)
+            {
+                Report(AssetDatabase.GUIDToAssetPath(guid));
+            }
+        }
+
+        static void Report(string modelPath)
+        {
+            ModelImporter importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
 
             if (importer == null || prefab == null)
             {
-                Debug.LogError("[Souls] Model not found or not imported: " + ModelPath);
+                Debug.LogError("[Souls] Model not found or not imported: " + modelPath);
                 return;
             }
 
@@ -27,7 +42,7 @@ namespace Souls.EditorTools
             MeshFilter[] filters = prefab.GetComponentsInChildren<MeshFilter>(true);
             SkinnedMeshRenderer[] skinned = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true);
 
-            Object[] fileAssets = AssetDatabase.LoadAllAssetsAtPath(ModelPath);
+            Object[] fileAssets = AssetDatabase.LoadAllAssetsAtPath(modelPath);
             AnimationClip[] clips = FindClips(fileAssets);
             Avatar avatar = null;
             foreach (Object asset in fileAssets)
@@ -57,7 +72,7 @@ namespace Souls.EditorTools
             }
 
             var report = new System.Text.StringBuilder();
-            report.AppendLine("[Souls] Model report — " + ModelPath);
+            report.AppendLine("[Souls] Model report — " + modelPath);
             report.AppendLine("  importer animationType : " + importer.animationType);
             report.AppendLine("  avatar                 : " + (avatar != null ? avatar.name : "null"));
             report.AppendLine("  nodes in hierarchy     : " + nodes.Length);
