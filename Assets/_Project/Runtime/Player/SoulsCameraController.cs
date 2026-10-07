@@ -25,7 +25,7 @@ namespace Souls.Player
         [SerializeField] float lockOnPivotBias = 0.42f;
         [SerializeField] float lockOnYawAssist = 6f;
         [SerializeField] LayerMask collisionMask = GameLayers.Mask(
-            GameLayers.Ground, GameLayers.CameraBlock, GameLayers.Player, GameLayers.Enemy, GameLayers.Default);
+            GameLayers.Default, GameLayers.Ground, GameLayers.CameraBlock);
 
         readonly RaycastHit[] castResults = new RaycastHit[8];
 

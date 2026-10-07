@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: Attack_Slash_02
   m_EditorClassIdentifier: Souls.Runtime::Souls.Data.AttackDef
   id: Attack_Slash_02
-  animatorStateName: Attack_Slash_02
+  animatorStateName: Attack_2
   staminaCost: 18
-  totalDurationSeconds: 0.68
-  cancelFromNormalized: 0.4
+  totalDurationSeconds: 1.37
+  cancelFromNormalized: 0.6
   windows:
   - label: swing
-    startNormalized: 0.28
+    startNormalized: 0.32
     endNormalized: 0.44
     volume:
       shape: 0

@@ -9,7 +9,8 @@ namespace Souls.Combat
     {
         public CombatAction Id => CombatAction.Move;
 
-        public void Enter(CombatContext ctx) { }
+        public void Enter(CombatContext ctx) =>
+            AnimatorPlayback.Play(ctx.Animator, ctx.AnimatorLayer, AnimatorPlayback.Locomotion, 0.15f);
         public void Exit(CombatContext ctx) { }
         public bool Accepts(CombatContext ctx, CombatAction request) => true;
 
@@ -193,6 +194,7 @@ namespace Souls.Combat
             direction.y = 0f;
             direction.Normalize();
             ctx.Character.FaceToward(ctx.Character.transform.position + direction, 1f);
+            AnimatorPlayback.Play(ctx.Animator, ctx.AnimatorLayer, AnimatorPlayback.Roll, 0.06f);
         }
 
         public void Tick(CombatContext ctx, float dt)
@@ -236,6 +238,7 @@ namespace Souls.Combat
             ctx.Character.Health.SetBlocking(true);
             ctx.Character.Health.SetParrying(true);
             ctx.Character.Stamina.SetGuardDraining(true);
+            AnimatorPlayback.Play(ctx.Animator, ctx.AnimatorLayer, AnimatorPlayback.Guard, 0.1f);
         }
 
         public void Tick(CombatContext ctx, float dt)
@@ -287,6 +290,7 @@ namespace Souls.Combat
         {
             t = 0f;
             ctx.Character.DriveVelocity(Vector3.zero);
+            AnimatorPlayback.Play(ctx.Animator, ctx.AnimatorLayer, AnimatorPlayback.Impact, 0.08f);
         }
 
         public void Tick(CombatContext ctx, float dt)
@@ -309,6 +313,7 @@ namespace Souls.Combat
         {
             ctx.Character.DriveVelocity(Vector3.zero);
             ctx.Character.SetInvulnerable(false);
+            AnimatorPlayback.Play(ctx.Animator, ctx.AnimatorLayer, AnimatorPlayback.Death, 0.12f);
         }
 
         public void Tick(CombatContext ctx, float dt) => ctx.Character.DriveMovement(Vector3.zero, false);

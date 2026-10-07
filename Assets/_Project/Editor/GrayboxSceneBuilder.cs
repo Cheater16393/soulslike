@@ -94,16 +94,14 @@ namespace Souls.EditorTools
             root.transform.position = new Vector3(0f, 1f, -6f);
 
             var controller = root.AddComponent<CharacterController>();
-            controller.height = 1.8f;
+            controller.height = 1.9f;
             controller.radius = 0.34f;
-            controller.center = new Vector3(0f, 0.9f, 0f);
+            controller.center = new Vector3(0f, 0.95f, 0f);
             controller.stepOffset = 0.35f;
             controller.slopeLimit = 50f;
             controller.skinWidth = 0.03f;
 
-            GameObject body = Box("Body", Vector3.zero, new Vector3(0.7f, 1.8f, 0.7f), PlayerColor, GameLayers.Player);
-            body.transform.SetParent(root.transform, false);
-            body.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+            MountModel(root, "Body", GameLayers.Player);
 
             var socket = new GameObject("WeaponSocket");
             socket.transform.SetParent(root.transform, false);
@@ -151,13 +149,12 @@ namespace Souls.EditorTools
             root.transform.position = new Vector3(0f, 1f, 5f);
 
             var controller = root.AddComponent<CharacterController>();
-            controller.height = 1.8f;
+            controller.height = 1.9f;
             controller.radius = 0.34f;
-            controller.center = new Vector3(0f, 0.9f, 0f);
+            controller.center = new Vector3(0f, 0.95f, 0f);
             controller.stepOffset = 0.35f;
 
-            GameObject body = Box("Body", new Vector3(0f, 0.9f, 0f), new Vector3(0.7f, 1.8f, 0.7f), EnemyColor, GameLayers.Enemy);
-            body.transform.SetParent(root.transform, false);
+            MountModel(root, "Body", GameLayers.Enemy);
 
             GameObject socketGo = new GameObject("WeaponSocket");
             socketGo.transform.SetParent(root.transform, false);
@@ -357,6 +354,50 @@ namespace Souls.EditorTools
             if (color == WallColor) return "Graybox_Wall";
             if (color == BonfireColor) return "Graybox_Bonfire";
             return "Graybox_Default";
+        }
+
+        const string SolusModelPath = "Assets/_Project/Art/Characters/SolusKnight/Solus_The_Knight.fbx";
+        const string SoldierControllerPath = "Assets/_Project/Data/Animation/Soldier.controller";
+
+        /// <summary>
+        /// Mounts the Humanoid character under a logic root and hands it the generated controller. The model
+        /// never carries collision: hurtboxes and the character controller live on the root.
+        /// </summary>
+        static void MountModel(GameObject root, string name, int layer)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SolusModelPath);
+            if (prefab == null)
+            {
+                Debug.LogError("[Souls] Character model missing: " + SolusModelPath);
+                return;
+            }
+
+            GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            model.name = name;
+            model.transform.SetParent(root.transform, false);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+            SetLayerRecursive(model, layer);
+
+            Animator animator = model.GetComponentInChildren<Animator>(true);
+            if (animator == null)
+            {
+                Debug.LogError("[Souls] " + SolusModelPath + " has no Animator — it is not imported as Humanoid.");
+                return;
+            }
+
+            animator.runtimeAnimatorController =
+                AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(SoldierControllerPath);
+        }
+
+        static void SetLayerRecursive(GameObject go, int layer)
+        {
+            go.layer = layer;
+            foreach (Transform child in go.transform)
+            {
+                SetLayerRecursive(child.gameObject, layer);
+            }
         }
 
         static AttackDef[] EnsurePlayerCombo()

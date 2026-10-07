@@ -96,5 +96,8 @@ namespace Souls.Combat
             Controller.enabled = true;
             verticalVelocity = 0f;
         }
+
+        /// <summary>Locomotion blending is driven by commanded speed, so idle/walk/run follow the same numbers the controller uses.</summary>
+        void LateUpdate() => AnimatorPlayback.SetSpeed(Animator, PlanarVelocity.magnitude);
     }
 }

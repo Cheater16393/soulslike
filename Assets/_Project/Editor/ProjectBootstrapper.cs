@@ -43,10 +43,11 @@ namespace Souls.EditorTools
         [MenuItem("Souls/2. Build Graybox Scene")]
         public static void BuildGraybox() => GrayboxSceneBuilder.Build(GrayboxScene);
 
-        [MenuItem("Souls/3. Setup + Graybox (what batchmode runs)")]
+        [MenuItem("Souls/3. Setup + Animator + Graybox (what batchmode runs)")]
         public static void BootstrapAll()
         {
             SetupProject();
+            AnimatorControllerBuilder.Build();
             GrayboxSceneBuilder.Build(GrayboxScene);
         }
 

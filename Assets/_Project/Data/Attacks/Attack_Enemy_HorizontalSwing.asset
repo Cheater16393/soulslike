@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: Attack_Enemy_HorizontalSwing
   m_EditorClassIdentifier: Souls.Runtime::Souls.Data.AttackDef
   id: Attack_Enemy_HorizontalSwing
-  animatorStateName: Attack_Enemy_HorizontalSwing
+  animatorStateName: Enemy_Swing
   staminaCost: 0
-  totalDurationSeconds: 1.35
-  cancelFromNormalized: 0.86
+  totalDurationSeconds: 1.57
+  cancelFromNormalized: 0.92
   windows:
   - label: swing
     startNormalized: 0.58
-    endNormalized: 0.72
+    endNormalized: 0.7
     volume:
       shape: 0
       offset: {x: 0.2, y: 0, z: 1.05}
