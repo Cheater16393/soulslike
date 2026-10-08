@@ -5,6 +5,8 @@
     "Souls.Runtime",
     "Unity.InputSystem",
     "UnityEngine.UI",
+    "Unity.Formats.Fbx.Editor",
+    "Unity.Formats.Fbx.Runtime",
     "Unity.RenderPipelines.Universal.Runtime",
     "Unity.RenderPipelines.Core.Runtime"
   ],

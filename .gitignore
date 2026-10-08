@@ -40,3 +40,6 @@ Thumbs.db
 # Build artifacts
 *.unitypackage
 *.app
+
+# Regenerated upload artifacts (Souls/10 writes these; run the menu item instead of committing them)
+/Export/
