@@ -118,6 +118,11 @@ namespace Souls.EditorTools
             DummyEnemyController ai = root.AddComponent<DummyEnemyController>();
             SerializedField.Set(ai, "attack", attack);
             SerializedField.Set(ai, "respawnId", respawnId);
+
+            // Adversaries are deliberately slower than the player so disengaging is always possible.
+            CombatCharacter character = root.GetComponent<CombatCharacter>();
+            SerializedField.Set(character, "moveSpeed", 1.9f);
+            SerializedField.Set(character, "runSpeed", 4.2f);
             return root;
         }
 

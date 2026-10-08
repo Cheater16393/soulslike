@@ -10,9 +10,10 @@ namespace Souls.Combat
     [DisallowMultipleComponent]
     public class CombatCharacter : MonoBehaviour
     {
-        [SerializeField] float moveSpeed = 3.4f;
-        [SerializeField] float runSpeed = 6.2f;
-        [SerializeField] float turnSpeed = 900f;
+        [SerializeField] float moveSpeed = LocomotionTuning.WalkSpeed;
+        [SerializeField] float runSpeed = LocomotionTuning.RunSpeed;
+        [SerializeField] float acceleration = LocomotionTuning.Acceleration;
+        [SerializeField] float deceleration = LocomotionTuning.Deceleration;
         [SerializeField] float gravity = -24f;
         [SerializeField] float jumpHeight = 0f;
 
@@ -31,7 +32,9 @@ namespace Souls.Combat
         public StaminaComponent Stamina => stamina != null ? stamina : (stamina = GetComponent<StaminaComponent>());
 
         public Transform Socket { get; set; }
+        /// <summary>Actual smoothed velocity; the Animator's blend parameter reads this, not the intent.</summary>
         public Vector3 PlanarVelocity { get; private set; }
+        Vector3 desiredVelocity;
         public bool IsInvulnerable { get; protected set; }
         public float MoveSpeed => moveSpeed;
         public float RunSpeed => runSpeed;
@@ -50,27 +53,30 @@ namespace Souls.Combat
 
         public bool IsGrounded => Controller.isGrounded;
 
-        /// <summary>Horizontal intent in world space, already clamped to the ground plane.</summary>
+        /// <summary>Horizontal intent in world space; the character ramps toward it over frames.</summary>
         public void DriveMovement(Vector3 intent, bool running)
         {
-            float speed = running ? runSpeed : moveSpeed;
-            Vector3 desired = new Vector3(intent.x, 0f, intent.z);
-            if (desired.sqrMagnitude > 1f) desired.Normalize();
-            PlanarVelocity = desired * speed;
+            desiredVelocity = LocomotionRamp.DesiredVelocity(intent, moveSpeed, runSpeed, running);
         }
 
-        /// <summary>Code-driven dashes (rolls) bypass the speed presets; animation-driven movement uses ApplyRootMotion.</summary>
+        /// <summary>Code-driven dashes (rolls) bypass the ramp; animation-driven movement uses ApplyRootMotion.</summary>
         public void DriveVelocity(Vector3 worldVelocity)
         {
-            PlanarVelocity = new Vector3(worldVelocity.x, 0f, worldVelocity.z);
+            desiredVelocity = new Vector3(worldVelocity.x, 0f, worldVelocity.z);
+            PlanarVelocity = desiredVelocity;
         }
 
         public void FaceToward(Vector3 worldPoint, float dt)
         {
-            Vector3 dir = worldPoint - transform.position;
-            dir.y = 0f;
-            if (dir.sqrMagnitude < 0.0001f) return;
-            Quaternion target = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            Vector3 direction = worldPoint - transform.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.0001f) return;
+
+            float turnSpeed = PlanarVelocity.sqrMagnitude > 0.01f
+                ? LocomotionTuning.TurningWhileMoving
+                : LocomotionTuning.TurningWhileStanding;
+
+            Quaternion target = Quaternion.LookRotation(direction.normalized, Vector3.up);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, target, turnSpeed * dt);
         }
 
@@ -88,6 +94,7 @@ namespace Souls.Combat
 
         public void Move(float dt)
         {
+            PlanarVelocity = LocomotionRamp.Approach(PlanarVelocity, desiredVelocity, acceleration, deceleration, dt);
             Vector3 motion = PlanarVelocity + Vector3.up * verticalVelocity;
             Controller.Move(motion * dt);
         }

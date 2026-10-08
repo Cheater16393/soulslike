@@ -95,8 +95,8 @@ namespace Souls.EditorTools
             Debug.Log("[Souls] Soldier controller built at " + ControllerPath + "\n" + log);
         }
 
-        const float WalkThreshold = 3.4f;
-        const float RunThreshold = 6.2f;
+        static float WalkThreshold => Souls.Core.LocomotionTuning.WalkSpeed;
+        static float RunThreshold => Souls.Core.LocomotionTuning.RunSpeed;
 
         static Motion BuildLocomotionTree(AnimatorController controller)
         {
