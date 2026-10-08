@@ -14,8 +14,12 @@ namespace Souls.Combat
         public const string Death = "Death";
         public const string Roll = "Roll";
         public const string SpeedParameter = "Speed";
+        public const string SpeedXParameter = "SpeedX";
+        public const string SpeedZParameter = "SpeedZ";
 
         static readonly int SpeedId = Animator.StringToHash(SpeedParameter);
+        static readonly int SpeedXId = Animator.StringToHash(SpeedXParameter);
+        static readonly int SpeedZId = Animator.StringToHash(SpeedZParameter);
 
         public static bool Play(Animator animator, int layer, string stateName, float fadeSeconds)
         {
@@ -26,10 +30,21 @@ namespace Souls.Combat
             return true;
         }
 
-        public static void SetSpeed(Animator animator, float speed)
+        /// <summary>
+        /// Directional blending needs velocity in the character's own space: a sideways step and a forward
+        /// step have the same magnitude and must not play the same clip.
+        /// </summary>
+        public static void SetLocomotion(Animator animator, Vector3 worldVelocity, Transform orientation)
         {
             if (animator == null || !animator.isActiveAndEnabled) return;
-            animator.SetFloat(SpeedId, speed);
+
+            Vector3 local = orientation != null
+                ? orientation.InverseTransformDirection(new Vector3(worldVelocity.x, 0f, worldVelocity.z))
+                : worldVelocity;
+
+            animator.SetFloat(SpeedXId, local.x);
+            animator.SetFloat(SpeedZId, local.z);
+            animator.SetFloat(SpeedId, local.magnitude);
         }
     }
 }

@@ -58,6 +58,8 @@ namespace Souls.EditorTools
 
             AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
             controller.AddParameter(AnimatorPlayback.SpeedParameter, AnimatorControllerParameterType.Float);
+            controller.AddParameter(AnimatorPlayback.SpeedXParameter, AnimatorControllerParameterType.Float);
+            controller.AddParameter(AnimatorPlayback.SpeedZParameter, AnimatorControllerParameterType.Float);
             var machine = controller.layers[0].stateMachine;
 
             var log = new StringBuilder();
@@ -102,15 +104,25 @@ namespace Souls.EditorTools
         {
             var children = new List<ChildMotion>();
 
-            Append(children, "idle", 0f);
-            Append(children, "walk", WalkThreshold);
-            Append(children, "run", RunThreshold);
+            // Local space: +Z forward, +X right. The pack ships four strafe clips whose left/right order is
+            // not recorded anywhere in the file names, so the two pairs below are an assumption to confirm
+            // on screen; swapping strafe_2/strafe_3 and strafe/strafe_4 fixes it if they read inverted.
+            Append(children, "idle", 0f, 0f);
+            Append(children, "walk", 0f, WalkThreshold);
+            Append(children, "walk_2", 0f, -WalkThreshold);
+            Append(children, "strafe_2", -WalkThreshold, 0f);
+            Append(children, "strafe_3", WalkThreshold, 0f);
+            Append(children, "run", 0f, RunThreshold);
+            Append(children, "run_2", 0f, -RunThreshold);
+            Append(children, "strafe_4", -RunThreshold, 0f);
+            Append(children, "strafe", RunThreshold, 0f);
 
             var tree = new BlendTree
             {
                 name = "Locomotion",
-                blendType = BlendTreeType.Simple1D,
-                blendParameter = AnimatorPlayback.SpeedParameter,
+                blendType = BlendTreeType.SimpleDirectional2D,
+                blendParameter = AnimatorPlayback.SpeedXParameter,
+                blendParameterY = AnimatorPlayback.SpeedZParameter,
                 useAutomaticThresholds = false,
                 children = children.ToArray()
             };
@@ -119,7 +131,7 @@ namespace Souls.EditorTools
             return tree;
         }
 
-        static void Append(List<ChildMotion> children, string clipName, float threshold)
+        static void Append(List<ChildMotion> children, string clipName, float x, float z)
         {
             AnimationClip clip = Clip(clipName);
             if (clip == null)
@@ -127,7 +139,7 @@ namespace Souls.EditorTools
                 Debug.LogWarning("[Souls] Locomotion clip missing: " + clipName);
                 return;
             }
-            children.Add(new ChildMotion { motion = clip, threshold = threshold, timeScale = 1f });
+            children.Add(new ChildMotion { motion = clip, position = new Vector2(x, z), threshold = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)), timeScale = 1f });
         }
 
         static void RetuneAttacks(StringBuilder log)
