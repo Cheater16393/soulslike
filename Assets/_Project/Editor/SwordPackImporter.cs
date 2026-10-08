@@ -56,6 +56,11 @@ namespace Souls.EditorTools
                 {
                     clips[i].name = clips.Length > 1 ? clipName + "_" + i : clipName;
                     clips[i].loopTime = loops;
+
+                    // Locomotion is code-driven, so the clip's own root translation must not move the mesh:
+                    // without this the visible character walks away from its collider and its camera.
+                    clips[i].keepOriginalPositionXZ = true;
+                    clips[i].keepOriginalOrientation = true;
                 }
                 importer.clipAnimations = clips;
                 importer.SaveAndReimport();

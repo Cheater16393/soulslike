@@ -352,6 +352,7 @@ namespace Souls.EditorTools
 
             animator.runtimeAnimatorController =
                 AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(SoldierControllerPath);
+            animator.applyRootMotion = false;
         }
 
         static void SetLayerRecursive(GameObject go, int layer)

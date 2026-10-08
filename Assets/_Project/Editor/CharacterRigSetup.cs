@@ -25,6 +25,18 @@ namespace Souls.EditorTools
             importer.animationType = ModelImporterAnimationType.Human;
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             importer.importAnimation = true;
+
+            ModelImporterClipAnimation[] settings = importer.clipAnimations;
+            if (settings == null || settings.Length == 0) settings = importer.defaultClipAnimations;
+            for (int i = 0; i < settings.Length; i++)
+            {
+                string lower = settings[i].name.ToLowerInvariant();
+                settings[i].loopTime = lower.Contains("idle") || lower.Contains("walk") || lower.Contains("run") ||
+                                       lower.Contains("strafe") || lower.Contains("block");
+                settings[i].keepOriginalPositionXZ = true;
+                settings[i].keepOriginalOrientation = true;
+            }
+            importer.clipAnimations = settings;
             importer.SaveAndReimport();
 
             var report = new StringBuilder();
