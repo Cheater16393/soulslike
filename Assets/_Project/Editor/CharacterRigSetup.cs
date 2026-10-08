@@ -11,14 +11,35 @@ namespace Souls.EditorTools
     public static class CharacterRigSetup
     {
         const string SolusPath = "Assets/_Project/Art/Characters/SolusKnight/Solus_The_Knight.fbx";
+        const string CharactersRoot = "Assets/_Project/Art/Characters";
+
+        [MenuItem("Souls/12. Configure All Character Rigs")]
+        public static void ConfigureAll()
+        {
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { CharactersRoot }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                try
+                {
+                    ConfigureAsset(path);
+                }
+                catch (System.Exception e)
+                {
+                    // One unmappable model must not stop the rest of the batch.
+                    Debug.LogError("[Souls] Rig configuration failed for " + path + ": " + e.Message);
+                }
+            }
+        }
 
         [MenuItem("Souls/5. Configure Solus As Humanoid")]
-        public static void Configure()
+        public static void Configure() => ConfigureAsset(SolusPath);
+
+        static void ConfigureAsset(string path)
         {
-            var importer = AssetImporter.GetAtPath(SolusPath) as ModelImporter;
+            var importer = AssetImporter.GetAtPath(path) as ModelImporter;
             if (importer == null)
             {
-                Debug.LogError("[Souls] Not found: " + SolusPath);
+                Debug.LogError("[Souls] Not found: " + path);
                 return;
             }
 
@@ -40,12 +61,12 @@ namespace Souls.EditorTools
             importer.SaveAndReimport();
 
             var report = new StringBuilder();
-            report.AppendLine("[Souls] Solus rig configuration");
+            report.AppendLine("[Souls] Rig configuration — " + path);
             report.AppendLine("  animationType : " + importer.animationType);
             report.AppendLine("  avatarSetup   : " + importer.avatarSetup);
 
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SolusPath);
-            Object[] assets = AssetDatabase.LoadAllAssetsAtPath(SolusPath);
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Object[] assets = AssetDatabase.LoadAllAssetsAtPath(path);
 
             Avatar avatar = null;
             int clips = 0;
@@ -98,7 +119,9 @@ namespace Souls.EditorTools
             try
             {
                 Animator animator = instance.GetComponentInChildren<Animator>(true);
-                if (animator == null || animator.avatar == null) return "no bound Animator/avatar on instance";
+                if (animator == null) return "no bound Animator on instance";
+                if (animator.avatar == null) return "no avatar";
+                if (!animator.avatar.isHuman) return "avatar is Generic — Unity could not map it to Humanoid";
 
                 int mapped = 0;
                 foreach (HumanBodyBones bone in important)

@@ -168,7 +168,8 @@ namespace Souls.EditorTools
 
             GameObject player = SceneContent.BuildPlayer(items, new Vector3(0f, 0.2f, -6f));
             GameObject first = SceneContent.BuildEnemy(enemyAttack, new Vector3(4f, 0.2f, 4f), "level01_yard_knight");
-            SceneContent.BuildEnemy(enemyAttack, new Vector3(0f, 2.6f, 20f), "level01_bridge_knight");
+            SceneContent.BuildEnemy(enemyAttack, new Vector3(0f, 2.6f, 20f), "level01_bridge_skeleton",
+                                    SceneContent.AdversaryKind.Skeleton);
             SceneContent.BuildBonfire(new Vector3(-6f, 0.2f, -6f), "level01_yard");
             SceneContent.BuildBonfire(new Vector3(4f, 2.6f, 32f), "level01_plaza");
             SceneContent.BuildServices(player, first, items);

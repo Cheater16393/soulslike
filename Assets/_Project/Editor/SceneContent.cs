@@ -27,9 +27,13 @@ namespace Souls.EditorTools
         public static readonly Color StoneColor = new Color(0.34f, 0.33f, 0.36f);
         public static readonly Color StoneDarkColor = new Color(0.2f, 0.2f, 0.23f);
         public static readonly Color BonfireColor = new Color(0.95f, 0.65f, 0.2f);
+        public static readonly Color BoneColor = new Color(0.87f, 0.85f, 0.76f);
+
+        public enum AdversaryKind { Knight, Skeleton }
 
         const string SolusModelPath = "Assets/_Project/Art/Characters/SolusKnight/Solus_The_Knight.fbx";
         const string AdversaryModelPath = "Assets/_Project/Art/Animations/Mixamo/X Bot.fbx";
+        const string SkeletonModelPath = "Assets/_Project/Art/Characters/Skeletonzombie/skeleton_zombie.fbx";
         const string SoldierControllerPath = "Assets/_Project/Data/Animation/Soldier.controller";
 
         static readonly Color BarBackground = new Color(0.05f, 0.05f, 0.07f, 0.72f);
@@ -103,16 +107,20 @@ namespace Souls.EditorTools
             return root;
         }
 
-        public static GameObject BuildEnemy(AttackDef attack, Vector3 position, string respawnId)
+        public static GameObject BuildEnemy(AttackDef attack, Vector3 position, string respawnId,
+                                            AdversaryKind kind = AdversaryKind.Knight)
         {
-            var root = new GameObject("Adversary");
+            bool skeleton = kind == AdversaryKind.Skeleton;
+            var root = new GameObject(skeleton ? "Skeleton" : "Adversary");
             root.layer = GameLayers.Enemy;
             root.tag = "Enemy";
             root.transform.position = position;
 
             AddCharacterController(root);
-            MountModel(root, "Body", GameLayers.Enemy, AdversaryModelPath,
-                ProjectBootstrapper.EnsureMaterial("Graybox_Enemy", EnemyColor));
+            MountModel(root, "Body", GameLayers.Enemy,
+                skeleton ? SkeletonModelPath : AdversaryModelPath,
+                ProjectBootstrapper.EnsureMaterial(skeleton ? "Graybox_Skeleton" : "Graybox_Enemy",
+                                                   skeleton ? BoneColor : EnemyColor));
 
             GameObject socketGo = new GameObject("WeaponSocket");
             socketGo.transform.SetParent(root.transform, false);
