@@ -43,12 +43,13 @@ namespace Souls.EditorTools
         [MenuItem("Souls/2. Build Graybox Scene")]
         public static void BuildGraybox() => GrayboxSceneBuilder.Build(GrayboxScene);
 
-        [MenuItem("Souls/3. Setup + Animator + Graybox (what batchmode runs)")]
+        [MenuItem("Souls/3. Setup + Animator + Scenes (what batchmode runs)")]
         public static void BootstrapAll()
         {
             SetupProject();
             AnimatorControllerBuilder.Build();
             GrayboxSceneBuilder.Build(GrayboxScene);
+            ModularLevelBuilder.BuildLevel(ModularLevelBuilder.ScenePath);
         }
 
         static void EnsureUrpAssigned()
@@ -95,6 +96,11 @@ namespace Souls.EditorTools
                 if (!AssetDatabase.IsValidFolder(child)) AssetDatabase.CreateFolder(parent, parts[i]);
                 parent = child;
             }
+        }
+
+        internal static void EnsureFolders(params string[] paths)
+        {
+            foreach (string path in paths) EnsureFolder(path);
         }
 
         internal static Material EnsureMaterial(string name, Color color)

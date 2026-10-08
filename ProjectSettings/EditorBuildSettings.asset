@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Graybox.unity
     guid: 103671e5e9e9abe4ab40c53d223c8b59
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level01_Courtyard.unity
+    guid: a261040cc4dd45a4a9c6636341227095
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
