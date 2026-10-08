@@ -32,7 +32,9 @@ namespace Souls.EditorTools
             AttackDef enemyAttack = SceneContent.EnsureEnemyAttack();
 
             GameObject player = SceneContent.BuildPlayer(items, new Vector3(0f, 1f, -6f));
-            GameObject enemy = SceneContent.BuildEnemy(enemyAttack, new Vector3(0f, 1f, 5f), "graybox_dummy");
+            GameObject enemy = SceneContent.BuildEnemy(new SceneContent.AdversaryOptions(
+                SceneContent.AdversaryKind.Knight, enemyAttack, "graybox_dummy",
+                new Vector3(0f, 1f, 5f), 180f, 0f));
             SceneContent.BuildBonfire(new Vector3(-6f, 0.75f, -8f), "graybox_bonfire");
             SceneContent.BuildServices(player, enemy, items);
             SceneContent.BuildHud(player, enemy);

@@ -107,27 +107,48 @@ namespace Souls.EditorTools
             return root;
         }
 
-        public static GameObject BuildEnemy(AttackDef attack, Vector3 position, string respawnId,
-                                            AdversaryKind kind = AdversaryKind.Knight)
+        /// <summary>
+        /// One adversary: which body it wears, how hard it hits and how tall it is. Heights are normalised so
+        /// a downloaded model that happens to be 2.2 m does not tower over the player by accident.
+        /// </summary>
+        public struct AdversaryOptions
         {
-            bool skeleton = kind == AdversaryKind.Skeleton;
+            public AdversaryKind Kind;
+            public AttackDef Attack;
+            public string RespawnId;
+            public Vector3 Position;
+            public float MaxHealth;
+            public float Height;
+
+            public AdversaryOptions(AdversaryKind kind, AttackDef attack, string respawnId, Vector3 position,
+                                    float maxHealth, float height)
+            {
+                Kind = kind; Attack = attack; RespawnId = respawnId; Position = position;
+                MaxHealth = maxHealth; Height = height;
+            }
+        }
+
+        public static GameObject BuildEnemy(AdversaryOptions options)
+        {
+            bool skeleton = options.Kind == AdversaryKind.Skeleton;
             var root = new GameObject(skeleton ? "Skeleton" : "Adversary");
             root.layer = GameLayers.Enemy;
             root.tag = "Enemy";
-            root.transform.position = position;
+            root.transform.position = options.Position;
 
             AddCharacterController(root);
             MountModel(root, "Body", GameLayers.Enemy,
                 skeleton ? SkeletonModelPath : AdversaryModelPath,
                 ProjectBootstrapper.EnsureMaterial(skeleton ? "Graybox_Skeleton" : "Graybox_Enemy",
-                                                   skeleton ? BoneColor : EnemyColor));
+                                                   skeleton ? BoneColor : EnemyColor),
+                options.Height);
 
             GameObject socketGo = new GameObject("WeaponSocket");
             socketGo.transform.SetParent(root.transform, false);
             socketGo.transform.localPosition = new Vector3(0.3f, 1.1f, 0.4f);
 
             HealthComponent health = root.AddComponent<HealthComponent>();
-            SerializedField.Set(health, "maxHealth", 180f);
+            SerializedField.Set(health, "maxHealth", options.MaxHealth);
             root.AddComponent<StaminaComponent>();
             HitboxSweeper sweeper = root.AddComponent<HitboxSweeper>();
             SerializedField.Set(sweeper, "socket", socketGo.transform);
@@ -136,8 +157,8 @@ namespace Souls.EditorTools
             BuildHurtbox(root, "Hurtbox Head", new Vector3(0f, 1.75f, 0f), new Vector3(0.45f, 0.45f, 0.45f));
 
             DummyEnemyController ai = root.AddComponent<DummyEnemyController>();
-            SerializedField.Set(ai, "attack", attack);
-            SerializedField.Set(ai, "respawnId", respawnId);
+            SerializedField.Set(ai, "attack", options.Attack);
+            SerializedField.Set(ai, "respawnId", options.RespawnId);
 
             // Adversaries are deliberately slower than the player so disengaging is always possible.
             CombatCharacter character = root.GetComponent<CombatCharacter>();
@@ -395,7 +416,8 @@ namespace Souls.EditorTools
             return go;
         }
 
-        static void MountModel(GameObject root, string name, int layer, string modelPath, Material tint)
+        static void MountModel(GameObject root, string name, int layer, string modelPath, Material tint,
+                               float targetHeight = 0f)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (prefab == null)
@@ -412,7 +434,7 @@ namespace Souls.EditorTools
             model.transform.localScale = Vector3.one;
             SetLayerRecursive(model, layer);
 
-            GroundModel(model, root);
+            GroundModel(model, root, targetHeight);
 
             if (tint != null)
             {
@@ -445,9 +467,10 @@ namespace Souls.EditorTools
 
         /// <summary>
         /// These exports keep their pivot at the top of the mesh, so the model is measured and shifted until
-        /// its lowest point sits on the logic root. Without this the character visibly hovers.
+        /// its lowest point sits on the logic root. When a target height is given the model is scaled first and
+        /// measured again, because the ground offset depends on the scale.
         /// </summary>
-        static void GroundModel(GameObject model, GameObject root)
+        static void GroundModel(GameObject model, GameObject root, float targetHeight)
         {
             Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length == 0)
@@ -456,22 +479,34 @@ namespace Souls.EditorTools
                 return;
             }
 
-            Bounds combined = renderers[0].bounds;
-            foreach (Renderer renderer in renderers) combined.Encapsulate(renderer.bounds);
+            Bounds combined = Measure(renderers);
+            float scale = 1f;
+
+            if (targetHeight > 0f && combined.size.y > 0.01f)
+            {
+                scale = targetHeight / combined.size.y;
+                model.transform.localScale = Vector3.one * scale;
+                combined = Measure(renderers);
+            }
 
             Vector3 rootPosition = root.transform.position;
-            float feetWorldY = combined.min.y;
-            float applied = rootPosition.y - feetWorldY;
+            float applied = rootPosition.y - combined.min.y;
             model.transform.localPosition = new Vector3(
                 rootPosition.x - combined.center.x,
                 applied,
                 rootPosition.z - combined.center.z);
 
-            Debug.Log("[Souls] " + root.name + " grounded: mesh height " + combined.size.y.ToString("0.00") +
-                      " m, feet were at y=" + feetWorldY.ToString("0.000") + " vs root y=" +
-                      rootPosition.y.ToString("0.000") + " -> applied " + applied.ToString("0.000") +
-                      " m, XZ error (" + (combined.center.x - rootPosition.x).ToString("0.000") + ", " +
-                      (combined.center.z - rootPosition.z).ToString("0.000") + ")");
+            Debug.Log("[Souls] " + root.name + " grounded: scale " + scale.ToString("0.000") +
+                      ", measured height " + combined.size.y.ToString("0.00") + " m, feet at y=" +
+                      combined.min.y.ToString("0.000") + " vs root y=" + rootPosition.y.ToString("0.000") +
+                      " -> applied " + applied.ToString("0.000") + " m");
+        }
+
+        static Bounds Measure(Renderer[] renderers)
+        {
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            return bounds;
         }
 
         public static AttackDef[] EnsurePlayerCombo()
@@ -485,6 +520,11 @@ namespace Souls.EditorTools
         }
 
         public static AttackDef EnsureEnemyAttack() => EnsureAttack("Attack_Enemy_HorizontalSwing");
+
+        public static AttackDef EnsureSkeletonAttack() => EnsureAttack("Attack_Skeleton_Swing");
+
+        /// <summary>Exposed so the tuning table can create what it references instead of skipping it.</summary>
+        public static AttackDef EnsureAttackAsset(string id) => EnsureAttack(id);
 
         /// <summary>Creates the asset on first run; later runs load it back so tuning survives regeneration.</summary>
         static AttackDef EnsureAttack(string id)

@@ -38,12 +38,18 @@ namespace Souls.EditorTools
             }
         }
 
+        /// <summary>
+        /// Damage ladder: the player's own swings, then adversaries from weakest to strongest. Keeping the
+        /// numbers in one table means "the skeleton must hit harder than the yard knight" is checkable rather
+        /// than remembered.
+        /// </summary>
         static readonly AttackTuning[] Attacks =
         {
             new AttackTuning("Attack_Slash_01", "Attack_1", 1.50f, 0.62f, 0.30f, 0.42f, 26f),
             new AttackTuning("Attack_Slash_02", "Attack_2", 1.37f, 0.60f, 0.32f, 0.44f, 24f),
             new AttackTuning("Attack_Slam_03", "Attack_3", 1.00f, 0.68f, 0.42f, 0.56f, 42f),
-            new AttackTuning("Attack_Enemy_HorizontalSwing", "Enemy_Swing", 1.57f, 0.92f, 0.58f, 0.70f, 22f)
+            new AttackTuning("Attack_Enemy_HorizontalSwing", "Enemy_Swing", 1.57f, 0.92f, 0.58f, 0.70f, 22f),
+            new AttackTuning("Attack_Skeleton_Swing", "Skeleton_Swing", 1.73f, 0.90f, 0.52f, 0.66f, 34f)
         };
 
         [MenuItem("Souls/7. Build Soldier Animator")]
@@ -88,6 +94,7 @@ namespace Souls.EditorTools
             Add("Attack_2", "slash_5");
             Add("Attack_3", "attack_4");
             Add("Enemy_Swing", "slash_3");
+            Add("Skeleton_Swing", "attack_3");
             Add(AnimatorPlayback.Guard, "block_idle");
             Add(AnimatorPlayback.Roll, "sprinting_forward_roll");
             Add(AnimatorPlayback.Impact, "impact");
@@ -148,7 +155,8 @@ namespace Souls.EditorTools
             foreach (AttackTuning tuning in Attacks)
             {
                 string path = ProjectBootstrapper.AttackFolder + "/" + tuning.AssetName + ".asset";
-                AttackDef def = AssetDatabase.LoadAssetAtPath<AttackDef>(path);
+                AttackDef def = AssetDatabase.LoadAssetAtPath<AttackDef>(path)
+                                ?? SceneContent.EnsureAttackAsset(tuning.AssetName);
                 if (def == null)
                 {
                     log.AppendLine("  attack asset missing: " + tuning.AssetName);

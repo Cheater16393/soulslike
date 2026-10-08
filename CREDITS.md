@@ -11,6 +11,14 @@ License: **CC BY 3.0** for every icon listed below; all four are drawn by **Lorc
 | `Assets/_Project/Art/Icons/rosa-shield.svg` | Rosa Shield | Lorc | https://game-icons.net/1x1/lorc/rosa-shield.html |
 | `Assets/_Project/Art/Icons/potion-ball.svg` | Potion Ball | Lorc | https://game-icons.net/1x1/lorc/potion-ball.html |
 | `Assets/_Project/Art/Icons/round-bottom-flask.svg` | Round Bottom Flask | Lorc | https://game-icons.net/1x1/lorc/round-bottom-flask.html |
+| `Assets/_Project/Art/Icons/poison-bottle.svg` | Poison Bottle | Lorc | https://game-icons.net/1x1/lorc/poison-bottle.html |
+| `Assets/_Project/Art/Icons/muscle-up.svg` | Muscle Up | Lorc | https://game-icons.net/1x1/lorc/muscle-up.html |
+| `Assets/_Project/Art/Icons/dripping-blade.svg` | Dripping Blade | Lorc | https://game-icons.net/1x1/lorc/dripping-blade.html |
+| `Assets/_Project/Art/Icons/pill.svg` | Pill | Lorc | https://game-icons.net/1x1/lorc/pill.html |
+
+The last four are pre-cut for status effects that are not implemented yet: poison (DoT), stamina buff, damage
+buff and cure. They are in the project so the status system can bind to art that already exists rather than
+inventing icon names later.
 
 Required attribution text for the credits screen:
 
