@@ -17,6 +17,14 @@ namespace Souls.Player
         [SerializeField] float interactRadius = 2.4f;
         [SerializeField] float parryStaggerSeconds = 1.35f;
 
+        [Header("Roll")]
+        [SerializeField] float rollStaminaCost = 25f;
+        [SerializeField] float rollDuration = 1.17f;
+        [SerializeField] float rollDistance = 3.2f;
+        [SerializeField] float rollIFrameFrom = 0.12f;
+        [SerializeField] float rollIFrameTo = 0.55f;
+        [SerializeField] float rollCancelAfter = 0.62f;
+
         readonly CombatContext context = new CombatContext();
         readonly InputProvider input = new InputProvider();
         readonly Collider[] overlap = new Collider[8];
@@ -45,7 +53,8 @@ namespace Souls.Player
             machine.Register(new MoveState());
             machine.Register(new AttackState(CombatAction.Attack));
             machine.Register(new AttackState(CombatAction.Heavy));
-            machine.Register(new RollState());
+            machine.Register(new RollState(rollStaminaCost, rollDuration, rollDistance,
+                                           rollIFrameFrom, rollIFrameTo, rollCancelAfter));
             machine.Register(new GuardState());
             machine.Register(new StaggerState());
             machine.Register(new DeadState());

@@ -154,12 +154,16 @@ namespace Souls.Combat
         }
     }
 
-    /// <summary>Invulnerability is a time window inside this state, evaluated on the fixed step.</summary>
+    /// <summary>
+    /// Invulnerability is a time window inside this state, evaluated on the fixed step. The roll is
+    /// parameterised by metres travelled rather than speed, because swapping to a longer or shorter clip
+    /// must not silently change how far the player escapes.
+    /// </summary>
     public sealed class RollState : ICombatState
     {
         readonly float staminaCost;
         readonly float duration;
-        readonly float dashSpeed;
+        readonly float distance;
         readonly float iframesFrom;
         readonly float iframesTo;
         readonly float cancelAfter;
@@ -167,15 +171,26 @@ namespace Souls.Combat
         float t;
         Vector3 direction;
 
-        public RollState(float staminaCost = 25f, float duration = 0.72f, float dashSpeed = 8.5f,
-                         float iframesFrom = 0.06f, float iframesTo = 0.52f, float cancelAfter = 0.55f)
+        public RollState(float staminaCost = 25f, float duration = 1.17f, float distance = 3.2f,
+                         float iframesFrom = 0.12f, float iframesTo = 0.55f, float cancelAfter = 0.62f)
         {
             this.staminaCost = staminaCost;
-            this.duration = duration;
-            this.dashSpeed = dashSpeed;
+            this.duration = Mathf.Max(0.1f, duration);
+            this.distance = distance;
             this.iframesFrom = iframesFrom;
             this.iframesTo = iframesTo;
             this.cancelAfter = cancelAfter;
+        }
+
+        /// <summary>
+        /// Fraction of the roll distance covered at normalised time t for a (1 - t^2) ease-out. Advancing by
+        /// this analytic curve instead of integrating a speed keeps the escape distance identical at any fixed
+        /// timestep, so a dodge cannot become longer on a weaker machine.
+        /// </summary>
+        public static float Progress(float normalizedTime)
+        {
+            float x = Mathf.Clamp01(normalizedTime);
+            return 1.5f * x - 0.5f * x * x * x;
         }
 
         public CombatAction Id => CombatAction.Roll;
@@ -199,11 +214,12 @@ namespace Souls.Combat
 
         public void Tick(CombatContext ctx, float dt)
         {
+            float previous = t;
             t += dt / duration;
             ctx.Character.SetInvulnerable(t >= iframesFrom && t < iframesTo);
 
-            float decay = Mathf.Clamp01(1f - t * t);
-            ctx.Character.DriveVelocity(direction * (dashSpeed * decay));
+            float delta = distance * (Progress(t) - Progress(previous));
+            ctx.Character.DriveVelocity(direction * (dt > 0f ? delta / dt : 0f));
 
             if (t < 1f) return;
             ctx.Machine.Force(CombatAction.Move);

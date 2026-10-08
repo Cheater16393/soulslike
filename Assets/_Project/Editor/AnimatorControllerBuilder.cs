@@ -89,6 +89,7 @@ namespace Souls.EditorTools
             Add("Attack_3", "attack_4");
             Add("Enemy_Swing", "slash_3");
             Add(AnimatorPlayback.Guard, "block_idle");
+            Add(AnimatorPlayback.Roll, "sprinting_forward_roll");
             Add(AnimatorPlayback.Impact, "impact");
             Add(AnimatorPlayback.Death, "death");
 
@@ -173,7 +174,7 @@ namespace Souls.EditorTools
             }
         }
 
-        static AnimationClip Clip(string clipName)
+        internal static AnimationClip Clip(string clipName)
         {
             if (clipCache.TryGetValue(clipName, out AnimationClip cached)) return cached;
 

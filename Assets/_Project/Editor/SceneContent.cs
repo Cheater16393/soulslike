@@ -87,6 +87,12 @@ namespace Souls.EditorTools
             SerializedField.Set(combat, "combo", combo);
             SerializedField.Set(combat, "cameraRig", cameraRig);
             SerializedField.Set(combat, "lockOn", lockOn);
+
+            // Roll length comes from the clip itself; guessing it is how the i-frame window stops matching
+            // the animation the first time someone swaps a clip.
+            AnimationClip rollClip = AnimatorControllerBuilder.Clip("sprinting_forward_roll");
+            if (rollClip != null) SerializedField.Set(combat, "rollDuration", rollClip.length);
+
             root.AddComponent<PlayerDeathFlow>();
             return root;
         }
