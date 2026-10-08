@@ -26,6 +26,10 @@ namespace Souls.Player
         public bool InteractPressed { get; private set; }
         public bool LockPressed { get; private set; }
         public bool RestPressed { get; private set; }
+        public bool UseItemPressed { get; private set; }
+
+        /// <summary>Quick slot chosen this frame, or -1 when the player is not changing selection.</summary>
+        public int SelectedSlot { get; private set; }
 
         bool previousAttack;
         bool previousHeavy;
@@ -34,17 +38,20 @@ namespace Souls.Player
         bool previousInteract;
         bool previousLock;
         bool previousRest;
+        bool previousUse;
 
         public void Poll()
         {
             ReadDevices(out Vector2 move, out Vector2 look, out bool run, out bool guard,
                 out bool attack, out bool heavy, out bool roll, out bool parry,
-                out bool interact, out bool lockToggle, out bool rest);
+                out bool interact, out bool lockToggle, out bool rest,
+                out bool useItem, out int slot);
 
             Move = Vector2.ClampMagnitude(move, 1f);
             Look = look;
             RunHeld = run;
             GuardHeld = guard;
+            SelectedSlot = slot;
 
             AttackPressed = attack && !previousAttack;
             HeavyPressed = heavy && !previousHeavy;
@@ -53,6 +60,7 @@ namespace Souls.Player
             InteractPressed = interact && !previousInteract;
             LockPressed = lockToggle && !previousLock;
             RestPressed = rest && !previousRest;
+            UseItemPressed = useItem && !previousUse;
 
             previousAttack = attack;
             previousHeavy = heavy;
@@ -61,15 +69,18 @@ namespace Souls.Player
             previousInteract = interact;
             previousLock = lockToggle;
             previousRest = rest;
+            previousUse = useItem;
         }
 
         static void ReadDevices(out Vector2 move, out Vector2 look, out bool run, out bool guard,
                                 out bool attack, out bool heavy, out bool roll, out bool parry,
-                                out bool interact, out bool lockToggle, out bool rest)
+                                out bool interact, out bool lockToggle, out bool rest,
+                                out bool useItem, out int slot)
         {
             move = Vector2.zero;
             look = Vector2.zero;
-            run = guard = attack = heavy = roll = parry = interact = lockToggle = rest = false;
+            run = guard = attack = heavy = roll = parry = interact = lockToggle = rest = useItem = false;
+            slot = -1;
 
 #if ENABLE_INPUT_SYSTEM
             Gamepad gamepad = Gamepad.current;
@@ -86,6 +97,13 @@ namespace Souls.Player
                 interact = gamepad.buttonWest.isPressed;
                 lockToggle = gamepad.rightStickButton.isPressed;
                 rest = gamepad.startButton.isPressed;
+
+                Vector2 dpad = gamepad.dpad.ReadValue();
+                if (dpad.y > 0.5f) slot = 0;
+                else if (dpad.x > 0.5f) slot = 1;
+                else if (dpad.y < -0.5f) slot = 2;
+                else if (dpad.x < -0.5f) slot = 3;
+                useItem = gamepad.buttonNorth.isPressed;
             }
 
             Keyboard keyboard = Keyboard.current;
@@ -114,6 +132,15 @@ namespace Souls.Player
                 interact |= keyboard.fKey.isPressed;
                 lockToggle |= keyboard.tabKey.isPressed;
                 rest |= keyboard.rKey.isPressed;
+                useItem |= keyboard.qKey.isPressed;
+
+                if (slot < 0)
+                {
+                    if (keyboard.digit1Key.isPressed) slot = 0;
+                    else if (keyboard.digit2Key.isPressed) slot = 1;
+                    else if (keyboard.digit3Key.isPressed) slot = 2;
+                    else if (keyboard.digit4Key.isPressed) slot = 3;
+                }
             }
 
             Mouse mouse = Mouse.current;
@@ -138,6 +165,11 @@ namespace Souls.Player
             interact = Input.GetKey(KeyCode.F);
             lockToggle = Input.GetKey(KeyCode.Tab);
             rest = Input.GetKey(KeyCode.R);
+            useItem = Input.GetKey(KeyCode.Q);
+            if (Input.GetKey(KeyCode.Alpha1)) slot = 0;
+            else if (Input.GetKey(KeyCode.Alpha2)) slot = 1;
+            else if (Input.GetKey(KeyCode.Alpha3)) slot = 2;
+            else if (Input.GetKey(KeyCode.Alpha4)) slot = 3;
 #endif
         }
     }

@@ -2,6 +2,7 @@ using System;
 using Souls.Combat;
 using Souls.Core;
 using Souls.Data;
+using Souls.Items;
 using UnityEngine;
 
 namespace Souls.Player
@@ -11,7 +12,7 @@ namespace Souls.Player
     [DisallowMultipleComponent]
     public sealed class PlayerCombat : MonoBehaviour, IStaggerable
     {
-        [SerializeField] AttackDef[] combo = Array.Empty<AttackDef>();
+        [SerializeField] Inventory inventory;
         [SerializeField] SoulsCameraController cameraRig;
         [SerializeField] LockOnController lockOn;
         [SerializeField] float interactRadius = 2.4f;
@@ -110,10 +111,14 @@ namespace Souls.Player
             if (input.ParryPressed && machine.CurrentId != CombatAction.Guard) machine.Request(CombatAction.Guard);
             if (input.RestPressed) TryRest();
             if (input.InteractPressed) TryInteract();
+
+            if (input.SelectedSlot >= 0 && inventory != null) inventory.Select(input.SelectedSlot);
+            if (input.UseItemPressed && inventory != null) inventory.UseSelected();
         }
 
         void RequestAttack(CombatAction action)
         {
+            AttackDef[] combo = inventory != null ? inventory.WeaponCombo : null;
             if (combo == null || combo.Length == 0) return;
 
             bool midAttack = machine.CurrentId == CombatAction.Attack || machine.CurrentId == CombatAction.Heavy;

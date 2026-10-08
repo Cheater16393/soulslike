@@ -28,11 +28,13 @@ namespace Souls.EditorTools
             BuildArena();
 
             AttackDef[] combo = SceneContent.EnsurePlayerCombo();
-            GameObject player = SceneContent.BuildPlayer(combo, new Vector3(0f, 1f, -6f));
-            GameObject enemy = SceneContent.BuildEnemy(SceneContent.EnsureEnemyAttack(), new Vector3(0f, 1f, 5f),
-                                                       "graybox_dummy");
+            ItemAssetFactory.Kit items = ItemAssetFactory.Build(combo);
+            AttackDef enemyAttack = SceneContent.EnsureEnemyAttack();
+
+            GameObject player = SceneContent.BuildPlayer(items, new Vector3(0f, 1f, -6f));
+            GameObject enemy = SceneContent.BuildEnemy(enemyAttack, new Vector3(0f, 1f, 5f), "graybox_dummy");
             SceneContent.BuildBonfire(new Vector3(-6f, 0.75f, -8f), "graybox_bonfire");
-            SceneContent.BuildServices(player, enemy);
+            SceneContent.BuildServices(player, enemy, items);
             SceneContent.BuildHud(player, enemy);
 
             EditorSceneManager.MarkSceneDirty(scene);

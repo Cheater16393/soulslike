@@ -57,7 +57,7 @@ namespace Souls.EditorTools
             RenderSettings.fogDensity = 0.011f;
         }
 
-        public static GameObject BuildPlayer(AttackDef[] combo, Vector3 spawn)
+        public static GameObject BuildPlayer(ItemAssetFactory.Kit kit, Vector3 spawn)
         {
             var root = new GameObject("Player");
             root.layer = GameLayers.Player;
@@ -84,9 +84,15 @@ namespace Souls.EditorTools
             SoulsCameraController cameraRig = BuildCamera(root.transform);
 
             PlayerCombat combat = root.AddComponent<PlayerCombat>();
-            SerializedField.Set(combat, "combo", combo);
             SerializedField.Set(combat, "cameraRig", cameraRig);
             SerializedField.Set(combat, "lockOn", lockOn);
+
+            Souls.Items.Inventory inventory = root.AddComponent<Souls.Items.Inventory>();
+            inventory.EquipRightHand(kit.Longsword);
+            inventory.EquipLeftHand(kit.HeaterShield);
+            inventory.Add(kit.SmallElixir, 3);
+            inventory.Add(kit.LargeElixir, 1);
+            SerializedField.Set(combat, "inventory", inventory);
 
             // Roll length comes from the clip itself; guessing it is how the i-frame window stops matching
             // the animation the first time someone swaps a clip.
@@ -177,10 +183,13 @@ namespace Souls.EditorTools
             return root;
         }
 
-        public static void BuildServices(GameObject player, GameObject primaryAdversary)
+        public static void BuildServices(GameObject player, GameObject primaryAdversary, ItemAssetFactory.Kit kit)
         {
             var managers = new GameObject("[Game Services]");
             managers.AddComponent<WorldStateManager>();
+
+            Souls.Items.ItemDatabase database = managers.AddComponent<Souls.Items.ItemDatabase>();
+            SerializedField.Set(database, "items", kit.All);
 
             var hud = new GameObject("Debug Combat HUD");
             DebugCombatHud hudComponent = hud.AddComponent<DebugCombatHud>();
@@ -247,7 +256,62 @@ namespace Souls.EditorTools
             SerializedField.Set(hud, "enemyFill", enemyFill);
             SerializedField.Set(hud, "enemyName", enemyName);
             SerializedField.Set(hud, "deathBanner", death.gameObject);
+
+            BuildItemHud(canvasGo, player);
         }
+
+        /// <summary>
+        /// Four quick slots above the soul counter and the two hand slots bottom-left, matching where the eye
+        /// already looks. Icons are absent until art exists, so each slot tints by item kind instead.
+        /// </summary>
+        static void BuildItemHud(GameObject canvasGo, GameObject player)
+        {
+            Transform root = canvasGo.transform;
+            var frames = new Image[InventorySlots];
+            var icons = new Image[InventorySlots];
+            var counts = new Text[InventorySlots];
+
+            for (int i = 0; i < InventorySlots; i++)
+            {
+                RectTransform frame = Corner("Quick Slot " + (i + 1), root, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                                            new Vector2(-30f - (InventorySlots - 1 - i) * 62f, 96f),
+                                            new Vector2(56f, 56f));
+                frames[i] = Solid(frame, new Color(0.08f, 0.08f, 0.1f, 0.65f));
+
+                RectTransform icon = Corner("Icon", frame, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                                           Vector2.zero, new Vector2(44f, 44f));
+                icons[i] = Solid(icon, Color.white);
+                icon.gameObject.SetActive(false);
+
+                counts[i] = Label(frame, "Count", new Vector2(1f, 0f), new Vector2(1f, 0f),
+                                  new Vector2(-4f, 2f), new Vector2(40f, 20f), string.Empty, 15,
+                                  TextAnchor.LowerRight, TextColor);
+            }
+
+            RectTransform rightHand = Corner("Right Hand", root, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                                             new Vector2(26f, 30f), new Vector2(64f, 64f));
+            Solid(rightHand, new Color(0.08f, 0.08f, 0.1f, 0.65f));
+            Text rightLabel = Label(rightHand, "Name", new Vector2(0.5f, 1f), new Vector2(0.5f, 0f),
+                                    new Vector2(0f, -18f), new Vector2(160f, 18f), string.Empty, 14,
+                                    TextAnchor.UpperCenter, TextColor);
+
+            RectTransform leftHand = Corner("Left Hand", root, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                                            new Vector2(98f, 30f), new Vector2(64f, 64f));
+            Solid(leftHand, new Color(0.08f, 0.08f, 0.1f, 0.65f));
+            Text leftLabel = Label(leftHand, "Name", new Vector2(0.5f, 1f), new Vector2(0.5f, 0f),
+                                   new Vector2(0f, -18f), new Vector2(160f, 18f), string.Empty, 14,
+                                   TextAnchor.UpperCenter, TextColor);
+
+            InventoryHud itemHud = canvasGo.AddComponent<InventoryHud>();
+            SerializedField.Set(itemHud, "inventory", player.GetComponent<Souls.Items.Inventory>());
+            SerializedField.Set(itemHud, "slotFrames", frames);
+            SerializedField.Set(itemHud, "slotIcons", icons);
+            SerializedField.Set(itemHud, "slotCounts", counts);
+            SerializedField.Set(itemHud, "rightHandLabel", rightLabel);
+            SerializedField.Set(itemHud, "leftHandLabel", leftLabel);
+        }
+
+        const int InventorySlots = 4;
 
         static RectTransform Corner(string name, Transform parent, Vector2 anchor, Vector2 pivot,
                                     Vector2 position, Vector2 size)
@@ -278,11 +342,12 @@ namespace Souls.EditorTools
             return fillRect.gameObject.AddComponent<BarFill>();
         }
 
-        static void Solid(RectTransform rect, Color color)
+        static Image Solid(RectTransform rect, Color color)
         {
             var image = rect.gameObject.AddComponent<Image>();
             image.color = color;
             image.raycastTarget = false;
+            return image;
         }
 
         static Text Label(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 position,
