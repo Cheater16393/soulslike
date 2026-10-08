@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Souls.Runtime::Souls.Data.ItemDef
   id: Item_Small_Elixir
   displayName: Small Elixir
-  icon: {fileID: 0}
+  icon: {fileID: 3286163911610860551, guid: 688051cec0c026449ab189a651fa5cfe, type: 3}
   kind: 2
   combo: []
   effect: 0

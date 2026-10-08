@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Souls.Runtime::Souls.Data.ItemDef
   id: Item_Large_Elixir
   displayName: Large Elixir
-  icon: {fileID: 0}
+  icon: {fileID: 3286163911610860551, guid: df91c50abfad66c4eb0852d8749645e5, type: 3}
   kind: 2
   combo: []
   effect: 0

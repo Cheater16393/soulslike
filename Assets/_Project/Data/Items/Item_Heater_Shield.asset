@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Souls.Runtime::Souls.Data.ItemDef
   id: Item_Heater_Shield
   displayName: Heater Shield
-  icon: {fileID: 0}
+  icon: {fileID: 3286163911610860551, guid: ba4754f7e7573d441b643f03184df135, type: 3}
   kind: 1
   combo: []
   effect: 0
